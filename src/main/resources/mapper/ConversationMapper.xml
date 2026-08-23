@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tfyai.mapper.ConversationMapper">
+
+    <resultMap id="ConversationResultMap" type="com.tfyai.domain.Conversation">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="title" property="title"/>
+        <result column="mode" property="mode"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.tfyai.domain.Conversation"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO conversation (user_id, title, mode, created_at, updated_at)
+        VALUES (#{userId}, #{title}, #{mode}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <select id="selectById" resultMap="ConversationResultMap">
+        SELECT id, user_id, title, mode, created_at, updated_at
+        FROM conversation
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectList" resultMap="ConversationResultMap">
+        SELECT id, user_id, title, mode, created_at, updated_at
+        FROM conversation
+        ORDER BY updated_at DESC
+    </select>
+
+    <select id="selectListByUser" resultMap="ConversationResultMap">
+        SELECT id, user_id, title, mode, created_at, updated_at
+        FROM conversation
+        WHERE <choose>
+            <when test="userId != null">user_id = #{userId}</when>
+            <otherwise>user_id IS NULL</otherwise>
+        </choose>
+        ORDER BY updated_at DESC
+    </select>
+
+    <update id="updateTitle">
+        UPDATE conversation
+        SET title = #{title}, updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <update id="touch">
+        UPDATE conversation
+        SET updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM conversation
+        WHERE id = #{id}
+    </delete>
+
+</mapper>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tfyai.mapper.GroupMessageMapper">
+
+    <resultMap id="GroupMessageResultMap" type="com.tfyai.domain.GroupMessage">
+        <id column="id" property="id"/>
+        <result column="sender_type" property="senderType"/>
+        <result column="sender_user_id" property="senderUserId"/>
+        <result column="content" property="content"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.tfyai.domain.GroupMessage"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO group_message (sender_type, sender_user_id, content, created_at)
+        VALUES (#{senderType}, #{senderUserId}, #{content}, #{createdAt})
+    </insert>
+
+    <!-- 最新在前：先把最近 limit 条按倒序取出，再整体升序返回，保证前端正序播放 -->
+    <select id="selectRecent" resultMap="GroupMessageResultMap">
+        SELECT id, sender_type, sender_user_id, content, created_at
+        FROM (
+            SELECT * FROM group_message
+            ORDER BY created_at DESC, id DESC
+            LIMIT #{limit}
+        ) t
+        ORDER BY created_at ASC, id ASC
+    </select>
+
+    <select id="selectAfter" resultMap="GroupMessageResultMap">
+        SELECT id, sender_type, sender_user_id, content, created_at
+        FROM group_message
+        WHERE id &gt; #{afterId}
+        ORDER BY created_at ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countAfter" resultType="long">
+        SELECT COUNT(*) FROM group_message
+        WHERE id &gt; #{afterId}
+    </select>
+
+    <!-- 取某雏草姬最近一条 USER 群消息的时间戳（用于发言间隔限流），无则返回 null -->
+    <select id="latestUserMessageAt" resultType="long">
+        SELECT created_at FROM group_message
+        WHERE sender_type = 'USER' AND sender_user_id = #{senderUserId}
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+    </select>
+
+</mapper>

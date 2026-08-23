@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>taffy · AI 对话</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<!-- 小菲弹幕层（覆盖整个页面上层，bilibili 弹幕式滚动） -->
+<div id="danmakuLayer" aria-hidden="true"></div>
+
+<div class="app">
+  <!-- 侧栏 -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="side-head">
+      <div class="brand"><div class="brand-logo" title="taffy"></div><span class="brand-name">taffy</span></div>
+    </div>
+    <div class="new-chat-wrap">
+      <button class="new-chat" id="newChatBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-i18n="newChat">新建会话</span>
+        <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="new-chat-menu hidden" id="newChatMenu">
+        <button class="ncm-item" data-mode="taffy"><span class="ncm-av taffy"></span><span data-i18n="chatWithTaffy">跟 taffy 聊</span></button>
+        <button class="ncm-item" data-mode="super"><span class="ncm-av super"></span><span data-i18n="chatWithSuper">跟超级小菲聊</span></button>
+      </div>
+    </div>
+    <div class="sess-label" data-i18n="sessLabel">会话</div>
+    <div class="sess-list" id="sessList">
+      <div class="sess sess-group" id="groupSess">
+        <span class="sess-icon group-icon"></span>
+        <span class="sess-title" data-i18n="groupName">雏草姬群</span>
+        <span class="group-unread hidden" id="groupUnread"></span>
+      </div>
+    </div>
+    <div class="side-foot">
+      <div class="side-item" id="settingsItem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span data-i18n="settings">偏好设置</span>
+      </div>
+      <div class="side-user" id="userArea" data-i18n-title="userAreaTitle" title="登录 / 注册">
+        <div class="u-av" id="userAv">雏</div>
+        <div class="u-info"><div class="u-name" id="userName">雏草姬</div><div class="u-mail" id="userMail">点击登录 / 注册</div></div>
+        <span class="u-online" id="userOnline" data-i18n-title="onlineTitle" title="在线状态"></span>
+      </div>
+      <button class="side-item logout-item hidden" id="logoutBtn" data-i18n-title="logout" title="退出登录">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        <span data-i18n="logout">退出登录</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <div class="main">
+    <header class="topbar">
+      <button class="burger" id="burgerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <button class="theme-toggle icon-btn" id="themeToggleBtn" data-i18n-title="themeToggleTitle" title="切换明暗主题">
+        <span id="themeToggleIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+      </button>
+      <button class="lang-toggle icon-btn" id="langToggleBtn" data-i18n-title="langToggleTitle" title="切换中英语言">EN</button>
+      <div class="topbar-t">
+        <span class="top-av hidden" id="topAv" title="taffy"></span>
+        <div>
+          <div class="t-title" id="topTitle" data-i18n="newChatTitle">新对话</div>
+          <div class="t-sub" id="topSub" data-i18n="topSubDefault">taffy · 流式对话</div>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <div class="status-chip" id="statusChip"><span class="dot"></span><span id="statusText" data-i18n="statusReady">就绪</span></div>
+      <button class="icon-btn" id="exportBtn" data-i18n-title="exportTitle" title="导出对话">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      </button>
+    </header>
+
+    <div class="msgs" id="msgs">
+      <div class="msgs-inner" id="msgsInner"></div>
+    </div>
+
+    <div class="composer">
+      <div class="composer-inner">
+        <div class="composer-box">
+          <textarea id="input" data-i18n-ph="phTaffy" placeholder="跟 taffy 说点什么喵~…（Enter 发送，Shift+Enter 换行）" rows="1"></textarea>
+          <button class="send" id="sendBtn"><span id="sendLabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></span></button>
+        </div>
+        <div class="composer-hint" data-i18n="composerHint">发送 Enter · 换行 Shift+Enter · 会话会自动保存，刷新或重启后仍在喵~</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 设置面板 -->
+<div class="overlay hidden" id="settingsOverlay">
+  <div class="panel">
+    <div class="panel-head">
+      <h3 data-i18n="settingsTitle">偏好设置</h3>
+      <button class="panel-close" id="settingsClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="setting theme">
+      <div class="info"><div class="title" data-i18n="themeTitle">主题</div><div class="desc" data-i18n="themeDesc">多套预设，或自定义主题色</div></div>
+      <div class="theme-pick" id="themePick">
+        <button class="preset" data-id="blue" data-accent="#0071e3"><span data-i18n="preset.blue">默认蓝</span></button>
+        <button class="preset" data-id="midnight" data-accent="#7c9bff"><span data-i18n="preset.midnight">午夜蓝</span></button>
+        <button class="preset" data-id="forest" data-accent="#34d399"><span data-i18n="preset.forest">森绿</span></button>
+        <button class="preset" data-id="energy" data-accent="#ff8a3d"><span data-i18n="preset.energy">活力橙</span></button>
+        <button class="preset" data-id="cream" data-accent="#c97636"><span data-i18n="preset.cream">奶油</span></button>
+      </div>
+      <div class="theme-mode" id="themeMode">
+        <span data-i18n="themeMode">模式</span>
+        <div class="seg" id="modeSeg">
+          <button data-v="light" data-i18n="modeLight">浅色</button>
+          <button data-v="dark" class="active" data-i18n="modeDark">深色</button>
+        </div>
+      </div>
+      <div class="theme-custom" id="themeCustom">
+        <button class="custom-toggle" id="customThemeBtn" data-i18n="customTheme">✎ 自定义主题</button>
+        <div class="custom-fields hidden" id="customFields">
+          <label class="c-field"><span data-i18n="accentColor">强调色</span><input type="color" id="cAccent" value="#0071e3"></label>
+          <label class="c-field"><span data-i18n="bgColor">底色</span><input type="color" id="cBg" value="#0a0a0a"></label>
+          <label class="c-field"><span data-i18n="depthLabel">深/浅</span>
+            <div class="seg mini" id="cModeSeg">
+              <button data-v="dark" class="active" data-i18n="depthDark">深</button>
+              <button data-v="light" data-i18n="depthLight">浅</button>
+            </div>
+          </label>
+          <button class="custom-apply" id="customApply" data-i18n="applyCustom">应用自定义</button>
+        </div>
+      </div>
+    </div>
+    <div class="setting">
+      <div class="info"><div class="title" data-i18n="fontSizeTitle">字体大小</div><div class="desc" data-i18n="fontSizeDesc">调整对话文本大小</div></div>
+      <div class="seg" id="sizeSeg">
+        <button data-v="compact" data-i18n="sizeCompact">紧凑</button>
+        <button data-v="default" class="active" data-i18n="sizeDefault">适中</button>
+        <button data-v="comfortable" data-i18n="sizeComfortable">舒适</button>
+      </div>
+    </div>
+    <div class="setting">
+      <div class="info"><div class="title" data-i18n="codeHlTitle">代码高亮</div><div class="desc" data-i18n="codeHlDesc">自动将回复中的代码块着色</div></div>
+      <div class="switch on" id="hlSwitch"></div>
+    </div>
+    <div class="setting">
+      <div class="info"><div class="title" data-i18n="autoscrollTitle">自动滚动</div><div class="desc" data-i18n="autoscrollDesc">流式输出时跟随最新内容</div></div>
+      <div class="switch on" id="autoscrollSwitch"></div>
+    </div>
+    <div class="setting">
+      <div class="info"><div class="title" data-i18n="danmakuTitle">小菲弹幕</div><div class="desc" data-i18n="danmakuDesc">进页面起就常驻播放的一层小菲弹幕：屏幕上同时保持着 5~20 条「小菲XXXX：句子」，内容来自 taffy 短句池并会周期刷新</div></div>
+      <div class="switch on" id="danmakuSwitch"></div>
+    </div>
+    <div class="setting">
+      <div class="info"><div class="title" data-i18n="densityTitle">弹幕密度</div><div class="desc" data-i18n="densityDesc">屏幕上同时保留的弹幕条数：稀疏约 5 条、适中 11~15 条、密集 18~20 条</div></div>
+      <div class="seg" id="danmakuDensitySeg">
+        <button data-v="low" data-i18n="densityLow">稀疏</button>
+        <button data-v="normal" class="active" data-i18n="densityNormal">适中</button>
+        <button data-v="high" data-i18n="densityHigh">密集</button>
+      </div>
+    </div>
+    <div class="setting">
+      <div class="info"><div class="title" data-i18n="memoryTitle">对话记忆</div><div class="desc" data-i18n="memoryDesc">taffy 记得同一个会话里的跨消息上下文，不同会话的记忆彼此分开</div></div>
+      <button class="mem-clear" id="memClearBtn" data-i18n="memoryClear">清空记忆</button>
+    </div>
+    <button class="panel-danger" id="clearAllBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14z"/></svg>
+      <span data-i18n="clearAll">清空所有会话</span>
+    </button>
+  </div>
+</div>
+
+<!-- 个人信息（个人资料）面板：登录后补全资料 -->
+<div class="overlay hidden" id="profileOverlay">
+  <div class="panel profile">
+    <div class="panel-head">
+      <h3 data-i18n="profileTitle">个人信息</h3>
+      <div class="profile-head-right">
+        <span class="profile-code" id="profileCode"></span>
+        <button class="panel-close" id="profileClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      </div>
+    </div>
+    <div class="profile-grid">
+      <label class="f-label"><span data-i18n="f.realName">姓名</span><input id="pRealName" class="auth-input"></label>
+      <label class="f-label"><span data-i18n="f.gender">性别</span><input id="pGender" class="auth-input" data-i18n-ph="f.genderPh" placeholder="男 / 女 / 其他"></label>
+      <label class="f-label"><span data-i18n="f.birthday">生日</span><input id="pBirthday" class="auth-input" data-i18n-ph="f.birthdayPh" placeholder="如 2000-01-01"></label>
+      <label class="f-label"><span data-i18n="f.phone">手机号</span><input id="pPhone" class="auth-input"></label>
+      <label class="f-label"><span data-i18n="f.email">邮箱</span><input id="pEmail" class="auth-input"></label>
+      <label class="f-label"><span data-i18n="f.city">城市</span><input id="pCity" class="auth-input"></label>
+      <label class="f-label"><span data-i18n="f.occupation">职业</span><input id="pOccupation" class="auth-input"></label>
+      <label class="f-label"><span data-i18n="f.constellation">星座</span><input id="pConstellation" class="auth-input"></label>
+      <label class="f-label"><span data-i18n="f.bloodType">血型</span><input id="pBloodType" class="auth-input"></label>
+      <label class="f-label"><span data-i18n="f.hobbies">爱好</span><input id="pHobbies" class="auth-input" data-i18n-ph="f.hobbiesPh" placeholder="逗号分隔"></label>
+    </div>
+    <label class="f-label"><span data-i18n="f.motto">座右铭</span><input id="pMotto" class="auth-input"></label>
+    <label class="f-label"><span data-i18n="f.selfIntro">自我介绍</span><textarea id="pSelfIntro" class="auth-input" rows="3"></textarea></label>
+    <button class="auth-btn primary" id="profileSave" data-i18n="profileSave">保存资料</button>
+    <div class="profile-hint" data-i18n="profileHint">昵称与识别码不能在这里改喵~；资料保存后 taffy 会更懂你哦。</div>
+  </div>
+</div>
+
+<!-- 通用确认模态框（替代浏览器原生 confirm，符合应用整体风格） -->
+<div class="overlay hidden" id="confirmModal">
+  <div class="panel confirm">
+    <div class="panel-head">
+      <h3 id="confirmTitle" data-i18n="confirmTitle">确认</h3>
+      <button class="panel-close" id="confirmClose" data-i18n-title="closeTitle" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="confirm-msg" id="confirmMsg"></div>
+    <div class="confirm-actions">
+      <button class="tpl-btn" id="confirmCancel" data-i18n="cancel">取消</button>
+      <button class="tpl-btn primary danger" id="confirmOk" data-i18n="ok">确定</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="js/i18n.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

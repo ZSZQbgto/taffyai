@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tfyai.mapper.UserMapper">
+
+    <resultMap id="UserResultMap" type="com.tfyai.domain.User">
+        <id column="id" property="id"/>
+        <result column="code" property="code"/>
+        <result column="password_hash" property="passwordHash"/>
+        <result column="nickname" property="nickname"/>
+        <result column="real_name" property="realName"/>
+        <result column="gender" property="gender"/>
+        <result column="birthday" property="birthday"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="city" property="city"/>
+        <result column="occupation" property="occupation"/>
+        <result column="constellation" property="constellation"/>
+        <result column="blood_type" property="bloodType"/>
+        <result column="motto" property="motto"/>
+        <result column="self_intro" property="selfIntro"/>
+        <result column="hobbies" property="hobbies"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="is_online" property="isOnline"/>
+        <result column="last_active_at" property="lastActiveAt"/>
+    </resultMap>
+
+    <sql id="UserColumns">
+        id, code, password_hash, nickname, real_name, gender, birthday, phone,
+        email, city, occupation, constellation, blood_type, motto, self_intro,
+        hobbies, created_at, is_online, last_active_at
+    </sql>
+
+    <insert id="insert" parameterType="com.tfyai.domain.User"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `user` (code, password_hash, nickname, real_name, gender, birthday, phone,
+            email, city, occupation, constellation, blood_type, motto, self_intro,
+            hobbies, created_at, is_online, last_active_at)
+        VALUES (#{code}, #{passwordHash}, #{nickname}, #{realName}, #{gender}, #{birthday}, #{phone},
+            #{email}, #{city}, #{occupation}, #{constellation}, #{bloodType}, #{motto}, #{selfIntro},
+            #{hobbies}, #{createdAt}, #{isOnline}, #{lastActiveAt})
+    </insert>
+
+    <select id="selectById" resultMap="UserResultMap">
+        SELECT <include refid="UserColumns"/> FROM `user` WHERE id = #{id}
+    </select>
+
+    <update id="updateCode">
+        UPDATE `user` SET code = #{code} WHERE id = #{id}
+    </update>
+
+    <update id="updateProfile" parameterType="com.tfyai.domain.User">
+        UPDATE `user` SET
+            real_name     = #{realName},
+            gender        = #{gender},
+            birthday      = #{birthday},
+            phone         = #{phone},
+            email         = #{email},
+            city          = #{city},
+            occupation    = #{occupation},
+            constellation = #{constellation},
+            blood_type    = #{bloodType},
+            motto         = #{motto},
+            self_intro    = #{selfIntro},
+            hobbies       = #{hobbies}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateOnlineStatus">
+        UPDATE `user`
+        SET is_online = #{online}, last_active_at = #{activeAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="findByCode" resultMap="UserResultMap">
+        SELECT <include refid="UserColumns"/> FROM `user` WHERE code = #{code}
+    </select>
+
+    <select id="findByIdentifier" resultMap="UserResultMap">
+        SELECT <include refid="UserColumns"/>
+        FROM `user`
+        WHERE code = #{identifier} OR LOWER(nickname) = LOWER(#{identifier})
+        ORDER BY id LIMIT 1
+    </select>
+
+    <select id="selectList" resultMap="UserResultMap">
+        SELECT <include refid="UserColumns"/> FROM `user` ORDER BY created_at DESC
+    </select>
+
+</mapper>

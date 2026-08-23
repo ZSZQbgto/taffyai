@@ -1,0 +1,415 @@
+/* ============================================================
+   taffy AI Chat — Apple 风格精细化
+   深黑极简 + Playfair 衬线标题 + Albert Sans 正文
+   App 级布局：侧栏 / 对话主区 / 设置面板 / Markdown 渲染 / 多会话
+   ============================================================ */
+:root{
+  --bg:#0a0a0a; --panel:#111; --panel-2:#1a1a1a; --panel-3:#242424;
+  --fg:#f5f5f7; --text2:#a1a1aa; --text3:#6e6e73;
+  --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.22);
+  --accent:#0071e3; --accent-hover:#0077ed; --accent-soft:rgba(0,113,227,.14);
+  --green:#30d158; --red:#ff453a; --amber:#ffd60a;
+  /* 弹幕配色：0=中性，1~4=同一主题色 accent 的不同明度（不掺其他色相）——橙主题即橙系、粉主题即粉系 */
+  --danmaku-0:#ffffff;
+  --danmaku-1:var(--accent);
+  --danmaku-2:color-mix(in srgb,var(--accent)82%,#ffffff);
+  --danmaku-3:color-mix(in srgb,var(--accent)64%,#ffffff);
+  --danmaku-4:color-mix(in srgb,var(--accent)46%,#ffffff);
+  --radius:14px; --radius-sm:9px;
+  --spring:cubic-bezier(0.22,1,0.36,1);
+  --mono:"Fragment Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+[data-theme="light"]{
+  --bg:#f5f5f7; --panel:#ffffff; --panel-2:#ffffff; --panel-3:#ececee;
+  --fg:#1d1d1f; --text2:#6e6e73; --text3:#86868b;
+  --border:rgba(0,0,0,.12); --border-strong:rgba(0,0,0,.25);
+  --accent:#0071e3; --accent-soft:rgba(0,113,227,.10);
+  /* 浅色模式：同一主题色往深色方向派生，保证亮底可读且仍是同一色相 */
+  --danmaku-0:#1d1d1f;
+  --danmaku-1:var(--accent);
+  --danmaku-2:color-mix(in srgb,var(--accent)78%,#000000);
+  --danmaku-3:color-mix(in srgb,var(--accent)62%,#000000);
+  --danmaku-4:color-mix(in srgb,var(--accent)46%,#000000);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Albert Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--fg);background:var(--bg);overflow:hidden;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  transition:background .4s var(--spring),color .4s var(--spring);
+}
+.serif{font-family:"Playfair Display","Noto Serif SC","Songti SC",serif;font-weight:600;letter-spacing:.2px}
+::selection{background:rgba(0,113,227,.3)}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- 背景微光（缓慢动态，随主题强调色漂移） ---------- */
+.bg-glow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.bg-glow::before{content:"";position:absolute;top:-30%;right:-10%;width:640px;height:640px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent,#0071e3) 20%,transparent),transparent 62%);
+  filter:blur(14px);will-change:transform,opacity;
+  animation:aurora1 26s ease-in-out infinite}
+.bg-glow::after{content:"";position:absolute;bottom:-40%;left:-15%;width:560px;height:560px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent,#0071e3) 12%,transparent),transparent 62%);
+  filter:blur(12px);will-change:transform,opacity;
+  animation:aurora2 32s ease-in-out infinite}
+@keyframes aurora1{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(-60px,40px) scale(1.08)}
+  66%{transform:translate(50px,-30px) scale(.94)}
+}
+@keyframes aurora2{
+  0%,100%{transform:translate(0,0) scale(1)}
+  40%{transform:translate(70px,-50px) scale(1.06)}
+  78%{transform:translate(-50px,40px) scale(.95)}
+}
+@media (prefers-reduced-motion:reduce){.bg-glow::before,.bg-glow::after{animation:none}}
+
+/* ---------- App 框架 ---------- */
+.app{position:relative;z-index:1;height:100%;display:flex}
+.sidebar{width:264px;flex:0 0 264px;display:flex;flex-direction:column;background:var(--panel);
+  border-right:1px solid var(--border);transition:transform .4s var(--spring)}
+.side-head{padding:18px 18px 12px;display:flex;align-items:center;gap:9px}
+.side-head .brand{display:flex;align-items:center;gap:9px}
+.side-head .brand-logo{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:13px;box-shadow:0 2px 8px rgba(0,113,227,.4)}
+.side-head .brand-logo::before{content:"";display:block;width:100%;height:100%;background:url("../taffy2.gif") center/cover no-repeat;border-radius:50%}
+.side-head .brand-name{font-weight:600;font-size:14px;letter-spacing:.2px}
+.new-chat{margin:6px 14px 10px;display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px;font-size:13px;font-weight:500;color:var(--fg);background:var(--panel-2);
+  border:1px solid var(--border);border-radius:var(--radius);transition:all .2s var(--spring)}
+.new-chat:hover{border-color:var(--border-strong);background:var(--panel-3)}
+.new-chat svg{width:15px;height:15px}
+.new-chat .caret{width:13px;height:13px;opacity:.7}
+.new-chat-wrap{position:relative;margin:6px 14px 10px}
+.new-chat-wrap .new-chat{margin:0;width:100%}
+.new-chat-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:40;background:var(--panel-2);
+  border:1px solid var(--border-strong);border-radius:var(--radius-sm);padding:5px;display:flex;flex-direction:column;gap:3px;
+  box-shadow:0 12px 30px -8px rgba(0,0,0,.55)}
+.new-chat-menu.hidden{display:none}
+.ncm-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--fg);
+  background:none;border:none;cursor:pointer;transition:background .15s}
+.ncm-item:hover{background:var(--panel-3)}
+.ncm-av{width:22px;height:22px;border-radius:50%;flex:none}
+.ncm-av.taffy{background:url("../taffy2.gif") center/cover no-repeat}
+.ncm-av.super{background:url("../taffy.gif") center/cover no-repeat;box-shadow:0 0 0 2px var(--bg),0 0 8px rgba(124,92,255,.4)}
+.sess-label{padding:10px 18px 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3)}
+.sess-list{flex:1;min-height:0;overflow-y:auto;padding:0 8px 12px;display:flex;flex-direction:column;gap:2px}
+.sess{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-sm);font-size:13px;color:var(--text2);cursor:pointer;transition:all .2s var(--spring);position:relative}
+.sess:hover{background:var(--panel-2);color:var(--fg)}
+.sess.active{background:var(--accent-soft);color:var(--fg)}
+.sess.active::before{content:"";position:absolute;left:-8px;top:20%;bottom:20%;width:3px;border-radius:2px;background:var(--accent)}
+.sess .sess-icon{width:15px;height:15px;opacity:.7;flex:0 0 auto}
+#groupSess .group-icon{width:20px;height:20px;opacity:1;display:block;margin-right:2px}
+#groupSess .group-icon::before{content:"";display:block;width:100%;height:100%;background:url("../taffy2.gif") center/cover no-repeat;border-radius:50%}
+.sess-av{flex:0 0 20px;width:20px;height:20px;display:block;border-radius:50%}
+.sess-av.taffy{background:url("../taffy2.gif") center/cover no-repeat}
+.sess-av.super{background:url("../taffy.gif") center/cover no-repeat;box-shadow:0 0 0 2px var(--bg),0 0 8px rgba(124,92,255,.45)}
+.sess .sess-title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sess .del{opacity:0;width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--text3);transition:opacity .2s}
+.sess:hover .del{opacity:1}
+.sess .del:hover{background:rgba(255,69,58,.12);color:var(--red)}
+.sess .del svg{width:13px;height:13px}
+.side-foot{border-top:1px solid var(--border);padding:10px 14px;display:flex;flex-direction:column;gap:2px}
+.side-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-sm);font-size:13px;color:var(--text2);cursor:pointer;transition:all .2s var(--spring)}
+.side-item:hover{background:var(--panel-2);color:var(--fg)}
+.side-item svg{width:16px;height:16px}
+.side-user{margin-top:6px;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-sm)}
+.side-user .u-av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#34c759,#0a84ff);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff}
+.side-user .u-name{font-size:13px;font-weight:500}
+.side-user .u-mail{font-size:11px;color:var(--text3)}
+.side-user .u-online{width:9px;height:9px;border-radius:50%;margin-left:auto;flex:none;background:var(--text3);box-shadow:0 0 0 2px var(--bg)}
+.side-user .u-online.on{background:#34c759;box-shadow:0 0 8px rgba(52,199,89,.7)}
+.logout-item{width:100%;border:none;background:transparent;color:var(--text3)}
+.logout-item.hidden{display:none}
+.logout-item:hover{background:var(--panel-2);color:#ff6b6b}
+
+/* ---------- 主区 ---------- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:12px;padding:0 20px;
+  border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);z-index:5}
+.topbar .burger{display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:var(--radius-sm);color:var(--text2)}
+.topbar .burger:hover{background:var(--panel-2);color:var(--fg)}
+.topbar .burger svg{width:18px;height:18px}
+.topbar .t-title{font-size:14px;font-weight:500;letter-spacing:.2px}
+.topbar .t-sub{font-size:12px;color:var(--text3)}
+.topbar-t{display:flex;align-items:center;gap:9px}
+.topbar-t .top-av{width:30px;height:30px;display:block;flex:0 0 30px}
+.topbar-t .top-av::before{content:"";display:block;width:100%;height:100%;background:url("../taffy2.gif") center/cover no-repeat;border-radius:50%}
+.topbar-t .top-av.hidden{display:none}
+.topbar .spacer{flex:1}
+.status-chip{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text2);padding:5px 12px;border-radius:20px;border:1px solid var(--border)}
+.status-chip .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(48,209,88,.5);animation:pulse 2.6s infinite}
+.status-chip.busy .dot{background:var(--amber);animation:none}
+.status-chip.err .dot{background:var(--red);animation:none}
+.status-chip.off .dot{background:var(--text3);animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 6px rgba(48,209,88,0)}100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
+.icon-btn{width:34px;height:34px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:var(--text2);transition:all .2s var(--spring)}
+.lang-toggle{font-size:12px;font-weight:600;letter-spacing:.5px}   /* 中英切换按钮：显示 EN / 中 */
+.icon-btn:hover{background:var(--panel-2);color:var(--fg)}
+.icon-btn svg{width:17px;height:17px}
+
+/* ---------- taffy 头像：可点击跳转到 taffy 的 B 站空间（见 app.js TAFFY_AV_SELECTOR） ---------- */
+.brand-logo,.ncm-av.taffy,.sess-av.taffy,.top-av,.group-icon,.empty .big.gif-big,
+.msg.assistant .av,.group-msg.taffy .g-av{cursor:pointer}
+
+/* ---------- 消息区 ---------- */
+.msgs{flex:1;min-height:0;overflow-y:auto;scroll-behavior:smooth}
+.msgs-inner{max-width:760px;margin:0 auto;padding:28px 24px 12px;display:flex;flex-direction:column;gap:26px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 20px;gap:8px;min-height:50vh;animation:fadeup .6s var(--spring)}
+.empty .big{font-size:52px;line-height:1}
+.empty .big.gif-big{width:76px;height:76px;font-size:0}
+.empty .big.gif-big::before{content:"";display:block;width:100%;height:100%;background:url("../taffy2.gif") center/cover no-repeat;border-radius:50%;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.empty h2.serif{font-size:26px;margin-top:10px}
+.empty .sub{font-size:13px;color:var(--text3);max-width:340px}
+/* 会话顶部固定问候栏：sticky 保持在滚动区顶部，消息再长也不被挤下去 */
+.empty.greeting{position:sticky;top:0;z-index:2;background:var(--bg);min-height:auto;padding:16px 20px 20px;gap:4px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.empty.greeting .big{font-size:40px}
+.empty.greeting .big.gif-big{width:52px;height:52px}
+.empty.greeting h2.serif{font-size:22px;margin-top:6px}
+.empty.greeting .sub{font-size:12px}
+@keyframes fadeup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.msg{display:flex;gap:12px;animation:fadeup .35s var(--spring)}
+.msg .av{flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;margin-top:2px}
+.msg.user .av{background:var(--accent);color:#fff}
+.msg.assistant .av{background:var(--panel-3);color:var(--fg);border:1px solid var(--border);font-size:0;overflow:hidden}
+.msg.assistant .av::before{content:"";display:block;width:100%;height:100%;background:url("../taffy2.gif") center/cover no-repeat;border-radius:50%}
+.msg .ctx{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.msg .who{display:flex;align-items:baseline;gap:8px;font-size:12px}
+.msg .who .nm{font-weight:600;color:var(--fg)}
+.msg .who .tm{font-size:11px;color:var(--text3)}
+.msg.user{flex-direction:row-reverse}
+.msg.user .ctx{align-items:flex-end}
+.msg.user .bubble{margin-left:auto}
+.msg .bubble{font-size:14.5px;line-height:1.65;color:var(--fg);word-break:break-word;position:relative}
+.msg.user .bubble{background:var(--accent);color:#fff;padding:9px 14px;border-radius:18px 4px 18px 18px;font-size:14px;line-height:1.55;max-width:78%}
+.msg.assistant .bubble{width:100%}
+.msg.assistant.cursor .md-body::after{content:"▊";display:inline-block;margin-left:2px;color:var(--accent);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:.25}}
+.msg .act{display:flex;gap:2px;margin-top:6px;opacity:0;transition:opacity .2s}
+.msg:hover .act{opacity:1}
+.msg .act button{display:flex;align-items:center;gap:5px;padding:4px 9px;font-size:11.5px;color:var(--text3);border-radius:6px;transition:all .15s}
+.msg .act button:hover{background:var(--panel-2);color:var(--fg)}
+.msg .act svg{width:12px;height:12px}
+
+/* ---------- Markdown ---------- */
+.md-body{display:flex;flex-direction:column;gap:8px}
+.md-body>*:first-child{margin-top:0}
+.md-body>*:last-child{margin-bottom:0}
+.md-body h1,.md-body h2,.md-body h3{border:none;margin:6px 0 2px}
+.md-body h1{font-size:1.4em}.md-body h2{font-size:1.2em}.md-body h3{font-size:1.05em}
+.md-body h1,.md-body h2,.md-body h3,.md-body strong{color:var(--fg)}
+.md-body a{color:var(--accent);text-decoration:none}
+.md-body a:hover{text-decoration:underline}
+.md-body ul,.md-body ol{padding-left:20px;margin:2px 0;display:flex;flex-direction:column;gap:3px}
+.md-body li::marker{color:var(--text3)}
+.md-body code{font-family:var(--mono);font-size:13px;background:var(--panel-2);border:1px solid var(--border);padding:1px 5px;border-radius:4px}
+.md-body p code{color:var(--accent-2,#007aff)}
+[data-theme="light"] .md-body p code{color:#0a6cd6}
+.md-body pre{position:relative;background:var(--panel-2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;overflow-x:auto;margin:4px 0}
+.md-body pre code{background:none;border:none;padding:0;font-size:13px;line-height:1.6;color:#d1d5db;display:block;white-space:pre}
+.md-body .code-head{display:flex;align-items:center;justify-content:space-between;padding:4px 12px;background:var(--panel);border:1px solid var(--border);border-bottom:none;border-radius:var(--radius) var(--radius) 0 0;font-size:11px;color:var(--text3)}
+.md-body .code-head.only{border-radius:var(--radius) var(--radius) 0 0}
+.md-body .copy-code{color:var(--text3);font-size:11px;display:flex;align-items:center;gap:4px;transition:color .2s}
+.md-body .copy-code:hover{color:var(--accent)}
+.md-body blockquote{border-left:3px solid var(--accent-soft);background:var(--panel-2);padding:8px 14px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;color:var(--text2);font-style:italic;margin:4px 0}
+.md-body hr{border:none;border-top:1px solid var(--border);margin:8px 0}
+.md-body table{border-collapse:collapse;margin:6px 0;width:100%}
+.md-body th,.md-body td{border:1px solid var(--border);padding:6px 10px;font-size:13px;text-align:left}
+.md-body th{background:var(--panel-2)}
+.md-body p{margin:0}
+
+/* ---------- 输入区 ---------- */
+.composer{padding:10px 24px 14px;background:linear-gradient(to top,var(--bg) 70%,transparent);position:sticky;bottom:0}
+.composer-inner{max-width:760px;margin:0 auto}
+.composer-box{display:flex;align-items:flex-end;gap:8px;padding:10px 12px;background:var(--panel);
+  border:1px solid var(--border);border-radius:16px;transition:border-color .25s,box-shadow .25s;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+.composer-box:focus-within{border-color:var(--border-strong);box-shadow:0 0 0 4px var(--accent-soft)}
+.composer-box textarea{flex:1;background:transparent;border:none;outline:none;resize:none;color:var(--fg);
+  font-family:inherit;font-size:14.5px;line-height:1.5;padding:4px 2px;max-height:150px}
+.composer-box textarea::placeholder{color:var(--text3)}
+.composer-box .tool-btn{width:32px;height:32px;flex:0 0 auto;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text3);transition:all .2s}
+.composer-box .tool-btn:hover{background:var(--panel-2);color:var(--fg)}
+.composer-box .tool-btn svg{width:17px;height:17px}
+.composer-box .send{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;transition:all .2s var(--spring);box-shadow:0 2px 12px rgba(0,113,227,.4)}
+.composer-box .send:hover:not(:disabled){background:var(--accent-hover);transform:scale(1.05)}
+.composer-box .send:active:not(:disabled){transform:scale(.95)}
+.composer-box .send:disabled{opacity:.4;cursor:not-allowed}
+.composer-box .send svg{width:16px;height:16px}
+.composer-box .send .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.composer-hint{text-align:center;font-size:11px;color:var(--text3);margin-top:8px;letter-spacing:.3px}
+
+/* ---------- 设置面板 ---------- */
+.overlay{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fade .3s;padding:20px}
+.overlay.hidden{display:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.panel{width:100%;max-width:440px;max-height:92vh;overflow-y:auto;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .3s var(--spring)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.panel-head h3{font-size:16px}
+.panel-close{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--text3);transition:all .2s}
+.panel-close:hover{background:var(--panel-2);color:var(--fg)}
+.panel-close svg{width:15px;height:15px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 4px;border-bottom:1px solid var(--border)}
+.setting:last-child{border-bottom:none}
+.setting .info .title{font-size:13.5px;font-weight:500}
+.setting .info .desc{font-size:11.5px;color:var(--text3);margin-top:2px}
+.seg{display:flex;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px}
+.seg button{padding:6px 13px;font-size:12px;color:var(--text3);border-radius:6px;transition:all .2s}
+.seg button.active{background:var(--panel-3);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+select{background:var(--panel-2);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:7px 20px 7px 12px;font-size:12.5px;font-family:inherit;outline:none}
+.switch{width:38px;height:22px;border-radius:11px;background:var(--panel-3);position:relative;transition:background .25s;flex:0 0 auto;border:1px solid var(--border)}
+.switch.on{background:var(--accent)}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .25s var(--spring);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch.on::after{transform:translateX(16px)}
+.panel-danger{width:100%;margin-top:10px;padding:9px;border-radius:var(--radius-sm);background:rgba(255,69,58,.12);color:var(--red);font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:7px;transition:all .2s}
+.panel-danger:hover{background:rgba(255,69,58,.2)}
+.panel-danger svg{width:14px;height:14px}
+.mem-clear{flex:0 0 auto;padding:7px 13px;font-size:12px;color:var(--text2);
+  background:var(--panel-2);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:all .2s var(--spring)}
+.mem-clear:hover{border-color:var(--border-strong);color:var(--fg);background:var(--panel-3)}
+
+/* ---------- 通用确认模态框 ---------- */
+.panel.confirm{max-width:380px}
+.tpl-btn{padding:8px 15px;font-size:12.5px;border-radius:var(--radius-sm);border:1px solid var(--border);color:var(--text2);transition:all .2s var(--spring)}
+.tpl-btn:hover{border-color:var(--border-strong);color:var(--fg)}
+.tpl-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.tpl-btn.primary:hover{opacity:.92}
+.confirm-msg{font-size:13.5px;line-height:1.6;color:var(--text2);white-space:pre-wrap;word-break:break-word}
+.confirm-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.confirm-actions .tpl-btn{padding:8px 16px;font-size:12.5px;border-radius:var(--radius-sm);border:1px solid var(--border);color:var(--text2);transition:all .2s var(--spring)}
+.confirm-actions .tpl-btn:hover{border-color:var(--border-strong);color:var(--fg)}
+.confirm-actions .tpl-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.confirm-actions .tpl-btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.confirm-actions .tpl-btn.primary:hover,.confirm-actions .tpl-btn.danger:hover{opacity:.9}
+
+/* ---------- 移动端 ---------- */
+.sidebar-backdrop{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.5);display:none}
+@media (max-width:820px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:36;transform:translateX(-100%);box-shadow:30px 0 60px rgba(0,0,0,.4)}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-backdrop.show{display:block}
+  .topbar .burger{display:flex}
+  .msgs-inner{padding-left:16px;padding-right:16px}
+  .composer{padding-left:14px;padding-right:14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- 小菲弹幕层 ---------- */
+#danmakuLayer{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden;display:none}
+#danmakuLayer.on{display:block}
+.danmaku{position:absolute;left:0;top:8%;white-space:nowrap;font-size:16px;font-weight:600;
+  color:var(--danmaku-0);text-shadow:0 1px 3px rgba(0,0,0,.65),0 0 6px rgba(0,0,0,.4);
+  -webkit-text-stroke:1px rgba(0,0,0,.25);will-change:transform;opacity:0;
+  animation-name:danmakuScroll;animation-timing-function:linear;
+  animation-iteration-count:1;animation-fill-mode:both;animation-delay:0s}
+/* 浅色模式弹幕在亮底上用浅色描边/阴影，保证可读又不糊 */
+[data-theme="light"] .danmaku{text-shadow:0 1px 2px rgba(255,255,255,.8),0 0 6px rgba(255,255,255,.5);
+  -webkit-text-stroke:1px rgba(255,255,255,.45)}
+.danmaku.d0{color:var(--danmaku-0)}
+.danmaku.d1{color:var(--danmaku-1)}.danmaku.d2{color:var(--danmaku-2)}
+.danmaku.d3{color:var(--danmaku-3)}.danmaku.d4{color:var(--danmaku-4)}
+@keyframes danmakuScroll{from{transform:translateX(100vw);opacity:0}3%{opacity:1}97%{opacity:1}to{transform:translateX(calc(-100% - 10px));opacity:0}}
+
+/* ---------- 通用表单控件（个人信息模态框复用） ---------- */
+.f-label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text2)}
+.f-label b{color:var(--fg)}
+.auth-input{width:100%;padding:9px 11px;border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:var(--panel-2);color:var(--fg);font-size:13px;font-family:inherit;transition:all .2s var(--spring)}
+.auth-input:focus{outline:none;border-color:var(--accent)}
+textarea.auth-input{resize:vertical;min-height:40px}
+.auth-btn{margin-top:4px;padding:11px;border-radius:var(--radius-sm);font-size:13px;font-weight:600}
+.auth-btn.primary{background:var(--accent);color:#fff}
+.auth-btn.primary:hover{opacity:.92}
+
+
+/* ---------- 个人信息模态框 ---------- */
+.panel.profile{max-width:520px}
+.profile-head-right{display:flex;align-items:center;gap:10px}
+.profile-code{font-size:11.5px;color:var(--text3);white-space:nowrap}
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-bottom:12px}
+@media (max-width:420px){.profile-grid{grid-template-columns:1fr}}
+.panel.profile .f-label{margin-bottom:12px}
+.panel.profile .auth-btn{margin-top:2px}
+.profile-hint{margin-top:10px;padding:9px 12px;border-radius:var(--radius-sm);background:var(--accent-soft);
+  font-size:12px;color:var(--text2);line-height:1.5}
+
+/* ---------- 主题选择器（设置面板） ---------- */
+.setting.theme{flex-direction:column;align-items:flex-start;gap:12px}
+.theme-pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+.theme-pick .preset{flex:0 0 74px;display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:8px 6px 6px;border-radius:12px;border:1px solid var(--border);
+  transition:all .2s var(--spring)}
+.theme-pick .preset:hover{border-color:var(--border-strong);background:var(--panel-2)}
+.theme-pick .preset.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.theme-pick .preset::before{content:"";width:34px;height:34px;border-radius:50%;
+  background:conic-gradient(var(--c-accent,#0071e3) 0 100%) ;
+  /* 底色入环 */
+  box-shadow:inset 0 0 0 3px var(--panel);position:relative}
+.theme-pick .preset[data-id="blue"]::before{background:#0071e3;box-shadow:inset 0 0 0 3px #e8edf7,inset 0 0 12px rgba(0,113,227,.4)}
+.theme-pick .preset[data-id="midnight"]::before{background:#0a1226;box-shadow:inset 0 0 0 3px #7c9bff}
+.theme-pick .preset[data-id="forest"]::before{background:#0a1f16;box-shadow:inset 0 0 0 3px #34d399}
+.theme-pick .preset[data-id="energy"]::before{background:#2a1508;box-shadow:inset 0 0 0 3px #ff8a3d}
+.theme-pick .preset[data-id="cream"]::before{background:#f3e3cf;box-shadow:inset 0 0 0 3px #c97636}
+.theme-pick .preset span{font-size:11.5px;color:var(--text2);white-space:nowrap}
+.theme-pick .preset.active span{color:var(--fg)}
+.theme-mode{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding-top:4px;font-size:12px;color:var(--text3)}
+.theme-mode .seg{margin:0}
+.theme-mode .seg button{padding:5px 14px}
+.theme-custom{width:100%;display:flex;flex-direction:column;gap:8px}
+.custom-toggle{width:100%;padding:8px;font-size:12.5px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);color:var(--text2);background:var(--panel-2);
+  transition:all .2s var(--spring)}
+.custom-toggle:hover{border-color:var(--border-strong);color:var(--fg)}
+.custom-toggle.active{border-color:var(--accent);color:var(--fg)}
+.custom-fields{display:flex;flex-direction:column;gap:10px;padding:10px;border:1px solid var(--border);
+  border-radius:var(--radius-sm);background:var(--panel-2)}
+.custom-fields.hidden{display:none}
+.c-field{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--text2)}
+.c-field input[type="color"]{width:56px;height:30px;border:1px solid var(--border);border-radius:6px;
+  background:none;padding:2px;cursor:pointer}
+.c-field .seg.mini{flex:0 0 auto}
+.c-field .seg.mini button{padding:4px 12px}
+.custom-apply{margin-top:2px;padding:9px;border-radius:var(--radius-sm);background:var(--accent);color:#fff;
+  font-size:12.5px;font-weight:600;transition:opacity .2s}
+.custom-apply:hover{opacity:.9}
+
+/* ---------- 按键微柔光（轻微强调色辉光） ---------- */
+.icon-btn:hover,.new-chat:hover,.side-item:hover,
+.mem-clear:hover,.theme-pick .preset:hover,.custom-toggle:hover{
+  box-shadow:0 0 0 1px var(--accent-soft),0 6px 20px -6px var(--accent-soft)}
+.composer-box .send,.auth-btn.primary,.custom-apply{
+  box-shadow:0 2px 12px rgba(0,113,227,.30)}
+.composer-box .send:hover:not(:disabled),.auth-btn.primary:hover,.custom-apply:hover{
+  box-shadow:0 0 0 1px var(--accent-soft),0 6px 22px -4px var(--accent)}
+.side-user:hover,.side-item:hover{background:var(--panel-2)}
+
+/* ---------- 雏草姬群（会话栏内联） ---------- */
+.group-unread{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;
+  background:var(--red);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.group-unread.hidden{display:none}
+.group-msg{display:flex;gap:10px;animation:fadeup .3s var(--spring)}
+.group-msg .g-av{flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:11.5px;font-weight:600;margin-top:1px}
+.group-msg.taffy .g-av{background:var(--panel-3);color:var(--fg);font-size:0;overflow:hidden}
+.group-msg.taffy .g-av::before{content:"";display:block;width:100%;height:100%;background:url("../taffy2.gif") center/cover no-repeat;border-radius:50%}
+.group-msg.user .g-av{background:var(--accent);color:#fff}
+.group-msg .g-body{display:flex;flex-direction:column;gap:3px;min-width:0}
+.group-msg .g-who{display:flex;align-items:baseline;gap:8px;font-size:11.5px}
+.group-msg .g-who .nm{font-weight:600;color:var(--fg)}
+.group-msg .g-who .tm{color:var(--text3);font-size:10.5px}
+.group-msg .g-bubble{font-size:13.5px;line-height:1.55;color:var(--fg);word-break:break-word;
+  background:var(--panel-2);border:1px solid var(--border);border-radius:4px 12px 12px 12px;padding:7px 11px;white-space:pre-wrap}
+.group-msg.taffy .g-bubble{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.group-msg.super .g-av{background:var(--accent);color:#fff}
+.group-msg.super .g-bubble{background:color-mix(in srgb,var(--accent) 12%,var(--panel-2));border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+
+/* ---------- 超级小菲模式切换按钮（顶栏图标按钮，样式同明暗主题按钮） ---------- */
+/* ---------- 超级小菲会话头像（当前会话为 super 时，助手头像与空状态用 taffy.gif） ---------- */
+html[data-conv="super"] .msg.assistant .av::before{background:url("../taffy.gif") center/cover no-repeat;border-radius:50%}
+html[data-conv="super"] .empty .big.gif-big::before{background:url("../taffy.gif") center/cover no-repeat;border-radius:50%}

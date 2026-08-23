@@ -1,0 +1,105 @@
+/* ============================================================
+   taffy AI Chat — 登录 / 注册独立页
+   与主页面 index.html 使用同一套设计 token 与明暗主题
+   ============================================================ */
+:root{
+  --bg:#0a0a0a; --panel:#111; --panel-2:#1a1a1a; --panel-3:#242424;
+  --fg:#f5f5f7; --text2:#a1a1aa; --text3:#6e6e73;
+  --border:rgba(255,255,255,.10); --border-strong:rgba(255,255,255,.22);
+  --accent:#0071e3; --accent-hover:#0077ed; --accent-soft:rgba(0,113,227,.14);
+  --green:#30d158; --red:#ff453a; --amber:#ffd60a;
+  --radius:14px; --radius-sm:9px;
+  --spring:cubic-bezier(0.22,1,0.36,1);
+  --mono:"Fragment Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+[data-theme="light"]{
+  --bg:#f5f5f7; --panel:#ffffff; --panel-2:#ffffff; --panel-3:#ececee;
+  --fg:#1d1d1f; --text2:#6e6e73; --text3:#86868b;
+  --border:rgba(0,0,0,.12); --border-strong:rgba(0,0,0,.25);
+  --accent:#0071e3; --accent-soft:rgba(0,113,227,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Albert Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--fg);background:var(--bg);
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .4s var(--spring),color .4s var(--spring);
+  padding:24px;
+}
+.serif{font-family:"Playfair Display","Noto Serif SC","Songti SC",serif;font-weight:600;letter-spacing:.2px}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea{font-family:inherit}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:4px}
+
+/* 背景微光（与主页一致，缓慢动态随强调色漂移） */
+.bg-glow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.bg-glow::before{content:"";position:absolute;top:-30%;right:-10%;width:640px;height:640px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent,#0071e3) 20%,transparent),transparent 62%);
+  filter:blur(14px);will-change:transform,opacity;animation:aurora1 26s ease-in-out infinite}
+.bg-glow::after{content:"";position:absolute;bottom:-40%;left:-15%;width:560px;height:560px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent,#0071e3) 12%,transparent),transparent 62%);
+  filter:blur(12px);will-change:transform,opacity;animation:aurora2 32s ease-in-out infinite}
+@keyframes aurora1{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(-60px,40px) scale(1.08)}66%{transform:translate(50px,-30px) scale(.94)}}
+@keyframes aurora2{0%,100%{transform:translate(0,0) scale(1)}40%{transform:translate(70px,-50px) scale(1.06)}78%{transform:translate(-50px,40px) scale(.95)}}
+@media (prefers-reduced-motion:reduce){.bg-glow::before,.bg-glow::after{animation:none}}
+.auth-btn.primary,.custom-apply{box-shadow:0 2px 12px rgba(0,113,227,.30)}
+.auth-btn.primary:hover,.custom-apply:hover{box-shadow:0 0 0 1px var(--accent-soft),0 6px 22px -4px var(--accent)}
+.theme-btn:hover{box-shadow:0 0 0 1px var(--accent-soft),0 6px 20px -6px var(--accent-soft)}
+
+/* 页面框架 */
+.login-shell{position:relative;z-index:1;width:100%;max-width:520px;text-align:center}
+.login-head{margin-bottom:24px}
+.brand{display:flex;align-items:center;justify-content:center;gap:9px}
+.brand-logo{width:30px;height:30px;border-radius:7px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;box-shadow:0 2px 10px rgba(0,113,227,.4)}
+.brand-name{font-weight:600;font-size:18px;letter-spacing:.2px}
+.brand-sub{margin-top:6px;color:var(--text2);font-size:15px}
+
+/* 卡片 */
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px;
+  box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .3s var(--spring);text-align:left}
+/* 与主页面 pop 动画一致 */
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-head h3{font-size:17px}
+.theme-btn{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--text3);transition:all .2s}
+.card-head-btns{display:flex;gap:8px;align-items:center}
+.lang-btn{font-size:12px;font-weight:600;letter-spacing:.5px}   /* 中英切换按钮：显示 EN / 中 */
+.theme-btn:hover{background:var(--panel-2);color:var(--fg)}
+.theme-btn svg{width:17px;height:17px}
+
+.seg{display:flex;background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px;margin-bottom:16px}
+.seg button{flex:1;padding:8px;border-radius:6px;font-size:13px;color:var(--text2);transition:all .2s var(--spring)}
+.seg button.active{background:var(--panel-3);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+.hidden{display:none!important}
+
+.auth-form{display:flex;flex-direction:column;gap:12px}
+.f-label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text2)}
+.f-label b{color:var(--fg)}
+.auth-input{width:100%;padding:9px 11px;border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:var(--panel-2);color:var(--fg);font-size:13px;transition:all .2s var(--spring)}
+.auth-input:focus{outline:none;border-color:var(--accent)}
+textarea.auth-input{resize:vertical;min-height:40px}
+.auth-btn{margin-top:4px;padding:11px;border-radius:var(--radius-sm);font-size:13px;font-weight:600}
+.auth-btn.primary{background:var(--accent);color:#fff}
+.auth-btn.primary:hover{opacity:.92}
+.auth-split{text-align:center;font-size:12px;color:var(--text3)}
+.auth-split a{color:var(--accent);text-decoration:none}
+.auth-split a:hover{text-decoration:underline}
+.auth-hint{margin-top:10px;padding:9px 12px;border-radius:var(--radius-sm);background:var(--accent-soft);
+  font-size:12px;color:var(--text2);line-height:1.5}
+.auth-hint b{color:var(--fg)}
+
+.skip{margin-top:16px;text-align:center;font-size:12.5px}
+.skip a{color:var(--text3);text-decoration:none;transition:color .2s}
+.skip a:hover{color:var(--accent)}
+
+.login-foot{margin-top:20px;font-size:11px;color:var(--text3)}
+
+/* toast */
+.toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:var(--panel-3);color:var(--fg);
+  padding:9px 16px;border-radius:8px;font-size:13px;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.35);
+  opacity:0;transition:opacity .3s;pointer-events:none;border:1px solid var(--border)}
